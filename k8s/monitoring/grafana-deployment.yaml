@@ -20,8 +20,8 @@ spec:
     spec:
       containers:
         - name: grafana
-          image: grafana/grafana
-          imagePullPolicy: Never
+          image: grafana/grafana:latest
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 3000
               protocol: TCP
