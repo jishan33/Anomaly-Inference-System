@@ -23,7 +23,7 @@ def create_vllm_client() -> AsyncOpenAI:
     return AsyncOpenAI(
         base_url=f"{URL}/v1",
         api_key=API_KEY,
-        timeout=3.0,
+        timeout=60,
         max_retries=0,
     )
 
