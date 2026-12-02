@@ -1,8 +1,30 @@
 #!/bin/bash
+# batch 100 with 20 mins duration broke the vllm server from 2026-12-01 15:37:45 to 2026-12-01 15:53:15
+# batch 90 with 20 mins duration broke the vllm server multiple shorter periods
+# batch 50 with 20 mins duration from 2026-12-01 17:18:45 to 2026-12-01 17:38:45
+# batch 70 with 40 mins duration from 2026-12-02 08:30:15 to 2026-12-02 09:10:15
+# batch 90 with 40 mins duration from 2026-12-02 09:38:00 to 2026-12-02 10:18:00
+# batch 100 with 40 mins duration from 2026-12-02 10:25:00 to 2026-12-02 11:05:00
+# batch 110 with 40 mins duration from 2026-12-02 11:17:00 to 2026-12-02 11:57:00
+# batch 130 with 40 mins duration from 2026-12-02 12:05:00 to 2026-12-02 12:08:00 PAUSED
+# ADD VLLM_SERVER_DEV_MODE = 1 in the environment variable, pod restarted
+# batch 110 with 40 mins duration from 2026-12-02 12:13:00 to 2026-12-02 12:53:00
+# batch 130 with 40 mins duration from 2026-12-02 13:47:00 to 2026-12-02 14:27:00
+    # vLLM Server went offline between 2026-12-02 14:09:45 and 2026-12-02 14:10:30
+# batch 150 with 20 mins duration from 2026-12-02 14:37:00 to 2026-12-02 14:57:00
+# batch 150 with 40 mins duration from 2026-12-02 15:35:00 to 2026-12-02 16:05:00
+  #server went offline from 2026-12-02 15:39:00 to 2026-12-02 15:41:00, no error logs from server
+  #Investigate
+# batch 130 with 20 mins duration from 2026-12-02 16:03:00 to 2026-12-02 16:23:00
+  #went offline at 2026-12-02 16:05:45 ( due to inactive laptop?? )
+# batch 130 with 20 mins duration from 2026-12-02 16:32:00 to 2026-12-02 16:52:00
+# batch 150 with 20 mins duration from 2026-12-02 17:00:00 to 2026-12-02 17:20:00
+# batch 170 with 20 mins duration from 2026-12-02 17:25:00 to 2026-12-02 17:45:00
 
-BATCH_SIZE=${BATCH_SIZE:-50}
+
+BATCH_SIZE=${BATCH_SIZE:-150}
 URL=${URL:-http://localhost:80/risk_summary/async}
-DURATION=2400
+DURATION=1200
 PAUSE_SECONDS=2
 END_TIME=$((SECONDS + DURATION))
 
@@ -40,7 +62,7 @@ while (( SECONDS < END_TIME )); do
       IS_NEW_DESTINATION=false
     fi
 
-    curl -sS --max-time 10 \
+    curl -fsS --max-time 10 \
       -X POST "$URL" \
       -H "Content-Type: application/json" \
       --data-binary "{
@@ -51,7 +73,7 @@ while (( SECONDS < END_TIME )); do
         \"type\": \"$TYPE\",
         \"destination_risk_score\": $RISK_SCORE,
         \"risk_label\": \"$RISK_LABEL\",
-        \"is_new_destination\": \"$IS_NEW_DESTINATION\"
+        \"is_new_destination\": $IS_NEW_DESTINATION
       }" &
   done
 
@@ -64,4 +86,4 @@ while (( SECONDS < END_TIME )); do
 done
 
 wait
-echo "All requests finished."
+echo "All HTTP submissions finished."

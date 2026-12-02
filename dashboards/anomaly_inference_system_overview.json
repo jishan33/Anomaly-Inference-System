@@ -4,18 +4,18 @@
   "metadata": {
     "name": "adn2h2h4",
     "namespace": "default",
-    "uid": "d22102ca-c954-4035-9b71-4bfb00cd5fe0",
-    "resourceVersion": "1796000868561999",
-    "generation": 3,
-    "creationTimestamp": "2026-11-30T00:23:46Z",
+    "uid": "03f9b439-8251-4c20-be47-612a98924dc8",
+    "resourceVersion": "1796192388845010",
+    "generation": 2,
+    "creationTimestamp": "2026-11-30T23:02:58Z",
     "labels": {
-      "grafana.app/deprecatedInternalID": "1497829652803584"
+      "grafana.app/deprecatedInternalID": "1839885704220672"
     },
     "annotations": {
-      "grafana.app/createdBy": "user:cg5t5cheyuxogb",
+      "grafana.app/createdBy": "user:dg5wgfqak308wb",
       "grafana.app/saved-from-ui": "Grafana v13.3.2 (bd75498687)",
-      "grafana.app/updatedBy": "user:cg5t5cheyuxogb",
-      "grafana.app/updatedTimestamp": "2026-11-30T01:07:48Z"
+      "grafana.app/updatedBy": "user:dg5wgfqak308wb",
+      "grafana.app/updatedTimestamp": "2026-12-02T06:19:48Z"
     }
   },
   "spec": {
@@ -1593,145 +1593,6 @@
                     }
                   }
                 },
-                "overrides": [
-                  {
-                    "__systemRef": "hideSeriesFrom",
-                    "matcher": {
-                      "id": "byNames",
-                      "options": {
-                        "mode": "exclude",
-                        "names": [
-                          "vip-worker"
-                        ],
-                        "prefix": "All except:",
-                        "readOnly": true
-                      }
-                    },
-                    "properties": [
-                      {
-                        "id": "custom.hideFrom",
-                        "value": {
-                          "legend": false,
-                          "tooltip": true,
-                          "viz": true
-                        }
-                      }
-                    ]
-                  }
-                ]
-              }
-            }
-          }
-        }
-      },
-      "panel-34": {
-        "kind": "Panel",
-        "spec": {
-          "id": 34,
-          "title": "Redis Availability State",
-          "description": "0 = circuit breaker closed -> redis available\n\n1 = circuit breaker open -> redis unavailable \n\n2 = circuit breaker half open -> redis is testing wether is safe to close the breaker. ",
-          "links": [],
-          "data": {
-            "kind": "QueryGroup",
-            "spec": {
-              "queries": [
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "prometheus",
-                      "version": "v0",
-                      "datasource": {
-                        "name": "cg5t7d266eo74d"
-                      },
-                      "spec": {
-                        "editorMode": "builder",
-                        "expr": "redis_circuit_breaker_state",
-                        "legendFormat": "__auto",
-                        "range": true
-                      }
-                    },
-                    "refId": "A",
-                    "hidden": false
-                  }
-                }
-              ],
-              "transformations": [],
-              "queryOptions": {}
-            }
-          },
-          "vizConfig": {
-            "kind": "VizConfig",
-            "group": "timeseries",
-            "version": "13.3.2",
-            "spec": {
-              "options": {
-                "legend": {
-                  "calcs": [],
-                  "displayMode": "list",
-                  "placement": "bottom",
-                  "showLegend": true
-                },
-                "tooltip": {
-                  "hideZeros": false,
-                  "mode": "single",
-                  "sort": "none"
-                }
-              },
-              "fieldConfig": {
-                "defaults": {
-                  "thresholds": {
-                    "mode": "absolute",
-                    "steps": [
-                      {
-                        "value": 0,
-                        "color": "green"
-                      },
-                      {
-                        "value": 80,
-                        "color": "red"
-                      }
-                    ]
-                  },
-                  "color": {
-                    "mode": "palette-classic"
-                  },
-                  "custom": {
-                    "axisBorderShow": false,
-                    "axisCenteredZero": false,
-                    "axisColorMode": "text",
-                    "axisLabel": "",
-                    "axisPlacement": "auto",
-                    "barAlignment": 0,
-                    "barWidthFactor": 0.6,
-                    "drawStyle": "line",
-                    "fillOpacity": 0,
-                    "gradientMode": "none",
-                    "hideFrom": {
-                      "legend": false,
-                      "tooltip": false,
-                      "viz": false
-                    },
-                    "insertNulls": false,
-                    "lineInterpolation": "linear",
-                    "lineWidth": 1,
-                    "pointSize": 5,
-                    "scaleDistribution": {
-                      "type": "linear"
-                    },
-                    "showPoints": "auto",
-                    "showValues": false,
-                    "spanNulls": false,
-                    "stacking": {
-                      "group": "A",
-                      "mode": "none"
-                    },
-                    "thresholdsStyle": {
-                      "mode": "off"
-                    }
-                  }
-                },
                 "overrides": []
               }
             }
@@ -2227,7 +2088,32 @@
                     }
                   }
                 },
-                "overrides": []
+                "overrides": [
+                  {
+                    "__systemRef": "hideSeriesFrom",
+                    "matcher": {
+                      "id": "byNames",
+                      "options": {
+                        "mode": "exclude",
+                        "names": [
+                          "{app=\"shared-worker\", instance=\"10.1.11.76:9001\", kubernetes_pod_name=\"shared-worker-58995d59fc-swqh2\", operation=\"redis_lpop\", pod_template_hash=\"58995d59fc\"}"
+                        ],
+                        "prefix": "All except:",
+                        "readOnly": true
+                      }
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.hideFrom",
+                        "value": {
+                          "legend": false,
+                          "tooltip": true,
+                          "viz": true
+                        }
+                      }
+                    ]
+                  }
+                ]
               }
             }
           }
@@ -2428,7 +2314,7 @@
                         "height": 8,
                         "element": {
                           "kind": "ElementReference",
-                          "name": "panel-34"
+                          "name": "panel-30"
                         }
                       }
                     },
@@ -2442,19 +2328,6 @@
                         "element": {
                           "kind": "ElementReference",
                           "name": "panel-33"
-                        }
-                      }
-                    },
-                    {
-                      "kind": "GridLayoutItem",
-                      "spec": {
-                        "x": 0,
-                        "y": 16,
-                        "width": 12,
-                        "height": 8,
-                        "element": {
-                          "kind": "ElementReference",
-                          "name": "panel-30"
                         }
                       }
                     }

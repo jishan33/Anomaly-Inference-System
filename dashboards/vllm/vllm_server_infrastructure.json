@@ -4,18 +4,18 @@
   "metadata": {
     "name": "ad6zlwd",
     "namespace": "default",
-    "uid": "de4da7d2-f1c4-49d4-9495-1b41f0b92ddb",
-    "resourceVersion": "1795997891319005",
+    "uid": "e5c3a23c-8fe4-4150-8a71-0e15e61f3a92",
+    "resourceVersion": "1796079906982013",
     "generation": 3,
-    "creationTimestamp": "2026-11-30T00:11:58Z",
+    "creationTimestamp": "2026-11-30T22:07:27Z",
     "labels": {
-      "grafana.app/deprecatedInternalID": "1494861784264704"
+      "grafana.app/deprecatedInternalID": "1825913101217792"
     },
     "annotations": {
-      "grafana.app/createdBy": "user:cg5t5cheyuxogb",
+      "grafana.app/createdBy": "user:dg5wgfqak308wb",
       "grafana.app/saved-from-ui": "Grafana v13.3.2 (bd75498687)",
-      "grafana.app/updatedBy": "user:cg5t5cheyuxogb",
-      "grafana.app/updatedTimestamp": "2026-11-30T00:18:11Z"
+      "grafana.app/updatedBy": "user:dg5wgfqak308wb",
+      "grafana.app/updatedTimestamp": "2026-11-30T23:05:06Z"
     }
   },
   "spec": {
