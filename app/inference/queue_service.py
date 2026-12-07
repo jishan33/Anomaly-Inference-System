@@ -4,18 +4,18 @@ import logging
 import random
 import time
 import uuid
-from typing import Callable
 
 from app.api.models.transaction import Transaction
+from app.inference.dead_letter_queue import move_to_dlq
+from app.shared.queue_job_utils import build_job_result, get_queue_limit
+from app.shared.metric_utils import record_metric_safely
 from app.inference.models.risk_summary_model import RiskSummaryResponse
 from app.inference.models.prediction_model import PredictionResult
-from app.inference.models.queue_job_model import QueueJob, DlqPayload, QueueFullError, \
-    RedisUnavailableError
-from app.inference.configs.queue_config import get_queue_name, Queue, RawJob, DEAD_LETTER_QUEUE, Tier, \
-    VIP_QUEUE_MAX_LOAD, \
-    FREE_QUEUE_MAX_LOAD, QueueType, MAX_JOB_RETRIES
-from app.shared.metrics import QUEUE_INGRESS_TOTAL, DEAD_LETTER_QUEUE_JOBS_TOTAL, DEAD_LETTER_QUEUE_PUSH_ATTEMPTS_TOTAL, \
-    DLQ_PUSH_FAILURE_TOTAL, REDIS_OPERATION_FAILURES_TOTAL, LOAD_SHED_REQUESTS_TOTAL, PROCESSED_REQUESTS
+from app.inference.models.queue_job_model import QueueJob, RedisUnavailableError, QueueFullError
+from app.inference.configs.queue_config import get_queue_name, Queue, Tier, \
+    QueueType, MAX_JOB_RETRIES
+from app.shared.metrics import QUEUE_INGRESS_TOTAL, REDIS_OPERATION_FAILURES_TOTAL, PROCESSED_REQUESTS, \
+     LOAD_SHED_REQUESTS_TOTAL
 from app.shared.redis import redis_circuit_breaker, redis_client
 
 logger = logging.getLogger(__name__)
@@ -38,12 +38,6 @@ def get_queue_depth(queue_name: Queue) -> int|None:
         logger.exception("Redis unavailable for LLEN operation on %s: %s", queue_name, e)
         return None
 
-def _get_queue_limit(tier: Tier) -> int:
-    if tier == Tier.VIP:
-        return VIP_QUEUE_MAX_LOAD
-
-    return FREE_QUEUE_MAX_LOAD
-
 def _verify_queue_availability(queue_name: Queue, tier: Tier):
     queue_depth = get_queue_depth(queue_name)
 
@@ -52,7 +46,7 @@ def _verify_queue_availability(queue_name: Queue, tier: Tier):
             f"Could not verify queue availability because Redis is unavailable. queue={queue_name}"
         )
 
-    queue_limit = _get_queue_limit(tier)
+    queue_limit = get_queue_limit(tier)
 
     if queue_depth >= queue_limit:
         record_metric_safely(lambda: LOAD_SHED_REQUESTS_TOTAL.labels(tier=tier, reason=f"{queue_name}_depth_exceeded").inc())
@@ -102,15 +96,9 @@ def enqueue_job(queue_type: QueueType, request: Transaction) -> QueueJob:
 
     return job
 
-def _build_job_result(job: QueueJob, result: PredictionResult | RiskSummaryResponse) -> dict:
-    return {
-        "job": job.model_dump(mode="json"),
-        "result": result.model_dump(mode="json"),
-     }
-
 def save_result(job: QueueJob, result: PredictionResult | RiskSummaryResponse, queue_name: Queue) -> bool:
     try:
-        job_result: dict = _build_job_result(job, result)
+        job_result: dict = build_job_result(job, result)
         payload = json.dumps(job_result)
 
         redis_circuit_breaker.call(
@@ -130,47 +118,13 @@ def save_result(job: QueueJob, result: PredictionResult | RiskSummaryResponse, q
         return False
 
     else:
+
         record_metric_safely(
             lambda: PROCESSED_REQUESTS.labels(
                 tier=job.tier,
                 queue_type=job.queue_type,
             ).inc()
         )
-        return True
-
-def move_to_dlq(raw_job: RawJob, reason: str, source_queue: Queue) -> bool:
-    dlq_payload = DlqPayload(
-        raw_job= raw_job.decode() if isinstance(raw_job, bytes) else raw_job,
-        source_queue = source_queue,
-        reason= reason,
-        failed_at= time.time()
-    )
-
-    record_metric_safely(
-        lambda: DEAD_LETTER_QUEUE_PUSH_ATTEMPTS_TOTAL.labels(reason=reason, source_queue=source_queue).inc()
-    )
-
-    try:
-        redis_circuit_breaker.call(
-            lambda : redis_client.rpush(DEAD_LETTER_QUEUE, json.dumps(dlq_payload)),
-            operation_name= "redis_dlq_push"
-        )
-
-    except Exception as e:
-        record_metric_safely(lambda: DLQ_PUSH_FAILURE_TOTAL.labels(reason=reason, source_queue=source_queue).inc())
-        record_metric_safely(
-            lambda: REDIS_OPERATION_FAILURES_TOTAL.labels(operation="redis_dlq_push", queue_name=source_queue).inc()
-        )
-
-        logger.exception(
-            f"CRITICAL: failed to move {source_queue} job to DLQ. "
-            f"reason={reason}, error={e}, raw_job={raw_job}"
-        )
-        return False
-
-    else:
-        record_metric_safely(lambda: DEAD_LETTER_QUEUE_JOBS_TOTAL.labels(reason=reason, source_queue=source_queue).inc())
-        logger.info(f"Moved {source_queue} job to DLQ. reason={reason}")
         return True
 
 def requeue_or_dlq_failed_batch(batch: list[QueueJob], queue_name: Queue, reason: str) -> None:
@@ -196,10 +150,3 @@ def requeue_or_dlq_failed_batch(batch: list[QueueJob], queue_name: Queue, reason
                 job.job_id,
                 requeue_error,
             )
-
-
-def record_metric_safely(record: Callable[[], None]) -> None:
-    try:
-        record()
-    except Exception:
-        logger.exception("Failed to record metric")

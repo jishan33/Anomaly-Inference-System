@@ -1,20 +1,19 @@
-import json
 import logging
 import time
-from dataclasses import dataclass
-from typing import Optional
 
 from app.api.models.transaction import Transaction
-from app.inference.clients.vllm_client import generate_risk_summaries, create_vllm_client
+from app.inference.batch_helper import parse_raw_job, should_drop_job, record_queue_depth_metric, \
+    _determine_workload_processor
+from app.inference.configs.queue_config import OptionalRawJob, Tier, Queue
 from app.inference.models.risk_summary_model import RiskSummaryResponse
-from app.shared.redis import redis_client
-from app.inference.configs.queue_config import JOB_TTL_SECONDS, MAX_JOB_RETRIES, OptionalRawJob, Tier, Queue
 from app.inference.models.prediction_model import PredictionResult
-from app.inference.clients.triton_client import process_anomaly_detection
-from app.shared.metrics import QUEUE_DEPTH, WORKER_PROCESSING_LATENCY, QUEUE_WAIT_TIME, REDIS_OPERATION_FAILURES_TOTAL, WORKER_BATCH_SIZE, WORKER_BATCH_FLUSH_TOTAL
-from app.inference.queue_service import get_queue_depth, move_to_dlq, save_result, requeue_or_dlq_failed_batch
 from app.inference.models.queue_job_model import QueueJob
-from app.shared.redis import redis_circuit_breaker
+from app.inference.queue_service import save_result, requeue_or_dlq_failed_batch
+from app.shared.metrics import WORKER_PROCESSING_LATENCY, REDIS_OPERATION_FAILURES_TOTAL
+from app.shared.metric_utils import record_batch_metrics, observe_queue_wait_time, \
+    record_metric_safely
+from app.shared.redis import redis_circuit_breaker, redis_client
+from dataclasses import dataclass
 
 logger = logging.getLogger(__name__)
 
@@ -23,72 +22,6 @@ class FetchBatchResult:
     batch: list[QueueJob]
     flush_reason: str = "unknown"
 
-def _record_batch_metrics(batch: list[QueueJob], tier: Tier, worker_role: str, queue_name: str,flush_reason: str,) -> None:
-    if not batch:
-        return
-
-    WORKER_BATCH_SIZE.labels(
-        worker_role=worker_role,
-        tier=tier,
-        queue_name =queue_name,
-        flush_reason=flush_reason
-    ).observe(len(batch))
-
-    WORKER_BATCH_FLUSH_TOTAL.labels(
-        worker_role=worker_role,
-        tier=tier,
-        queue_name =queue_name,
-        reason=flush_reason,
-    ).inc()
-
-def _parse_raw_job(raw_job: OptionalRawJob, queue_name: Queue) -> Optional[QueueJob]:
-    try:
-        return QueueJob.model_validate_json(raw_job)
-    except (json.JSONDecodeError, TypeError, ValueError) as e:
-        move_to_dlq(raw_job, "invalid_job_payload", queue_name)
-        logger.warning("Failed to parse job from %s: %s", queue_name, e)
-        return None
-
-def _is_job_expired(job: QueueJob) -> bool:
-    return time.time() - job.created_at > JOB_TTL_SECONDS
-
-
-def _should_drop_job(job: QueueJob, raw_job: OptionalRawJob, queue_name: Queue) -> bool:
-    if _is_job_expired(job):
-        move_to_dlq(raw_job, "job_expired", queue_name)
-        return True
-
-    if job.retry_count >= MAX_JOB_RETRIES:
-        move_to_dlq(raw_job, "max_retries_exceeded", queue_name)
-        return True
-
-    return False
-
-def _update_queue_depth_metric(queue_name: Queue, tier: Tier, worker_role: str,) -> None:
-    queue_depth: int | None = get_queue_depth(queue_name)
-    QUEUE_DEPTH.labels(worker_role=worker_role, tier=tier, queue_name=queue_name).set(queue_depth)
-
-def _observe_queue_wait_time(batch: list[QueueJob], tier: Tier, worker_role: str, queue_name: Queue) -> None:
-    now = time.time()
-
-    for job in batch:
-        queue_wait = now - job.created_at
-
-        QUEUE_WAIT_TIME.labels(
-            worker_role=worker_role,
-            tier=tier,
-            queue_name=queue_name,
-        ).observe(queue_wait)
-
-async def _determine_workload_processor(queue_name: Queue, transactions_with_job_ids: list[tuple[Transaction, str]], tier:Tier) -> list[PredictionResult] | list[RiskSummaryResponse]:
-    if queue_name in (Queue.ANOMALY_PREDICT_VIP_QUEUE, Queue.ANOMALY_PREDICT_FREE_QUEUE):
-        return process_anomaly_detection(transactions_with_job_ids, tier, queue_name)
-
-    if queue_name in (Queue.RISK_SUMMARY_VIP_QUEUE, Queue.RISK_SUMMARY_FREE_QUEUE):
-        clent = create_vllm_client()
-        return await generate_risk_summaries(clent, transactions_with_job_ids)
-
-    raise RuntimeError(f"No workload processor for queue {queue_name!r}")
 
 def _fetch_batch(queue_name: Queue,
                  max_batch_size: int,
@@ -135,16 +68,17 @@ def _fetch_batch(queue_name: Queue,
             time.sleep(poll_interval_seconds)
             continue
 
-        job = _parse_raw_job(raw_job, queue_name)
+        job = parse_raw_job(raw_job, queue_name)
         if job is None:
             continue
 
-        if _should_drop_job(job, raw_job, queue_name):
+        if should_drop_job(job, raw_job, queue_name):
             continue
 
         batch.append(job)
 
     return FetchBatchResult(batch=batch, flush_reason="max_batch_size")
+
 
 async def process_batch(
         queue_name: Queue,
@@ -153,12 +87,8 @@ async def process_batch(
         max_wait_time: float,
         worker_role: str,
 ) -> bool:
-
-    _update_queue_depth_metric(
-        queue_name=queue_name,
-        tier=tier,
-        worker_role=worker_role,
-    )
+    start_processing = time.perf_counter()
+    record_queue_depth_metric(queue_name, tier, worker_role)
 
     """
     Fetches, observes, executes, and stores results for one batch.
@@ -173,31 +103,27 @@ async def process_batch(
     if not batch:
         return False
 
-    _record_batch_metrics(
+    record_batch_metrics(
         batch=batch,
         tier=tier,
         worker_role=worker_role,
         queue_name = queue_name,
         flush_reason=fetch_result.flush_reason,
     )
-    num_jobs = len(batch)
-    logger.info("Executing %s batch with size=%s, flush_reason=%s",tier,num_jobs, fetch_result.flush_reason)
-
-    _observe_queue_wait_time(
+    observe_queue_wait_time(
         batch=batch,
         tier=tier,
         worker_role=worker_role,
         queue_name=queue_name,
     )
 
+
     transactions_with_job_ids: list[tuple[Transaction, str]] = [(job.request, job.job_id) for job in batch]
-
-    start_inference = time.perf_counter()
-
     try:
         results: list[PredictionResult] | list[RiskSummaryResponse] = await _determine_workload_processor(queue_name, transactions_with_job_ids, tier)
 
     except Exception as e:
+        num_jobs = len(batch)
         logger.warning("Batch inference failed for %s jobs: %s", num_jobs, e)
 
         requeue_or_dlq_failed_batch(
@@ -208,14 +134,15 @@ async def process_batch(
 
         return False
 
-    finally:
-        duration_seconds = time.perf_counter() - start_inference
-
-        WORKER_PROCESSING_LATENCY.labels(
-            worker_role=worker_role,
-            tier=tier,
-            queue_name=queue_name,
-        ).observe(duration_seconds)
+    else:
+        duration_seconds = time.perf_counter() - start_processing
+        record_metric_safely(
+            lambda: WORKER_PROCESSING_LATENCY.labels(
+                worker_role=worker_role,
+                tier=tier,
+                queue_name=queue_name,
+            ).observe(duration_seconds)
+        )
 
 
     if len(results) != len(batch):
@@ -224,7 +151,6 @@ async def process_batch(
             len(batch),
             len(results),
         )
-
         for job in batch[len(results):]:
             requeue_or_dlq_failed_batch(
                 batch=[job],
@@ -239,3 +165,5 @@ async def process_batch(
         all_saved = all_saved and saved
 
     return all_saved
+
+
