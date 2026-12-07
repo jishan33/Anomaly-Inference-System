@@ -15,7 +15,7 @@ from app.inference.models.queue_job_model import QueueJob, RedisUnavailableError
 from app.inference.configs.queue_config import get_queue_name, Queue, Tier, \
     QueueType, MAX_JOB_RETRIES
 from app.shared.metrics import QUEUE_INGRESS_TOTAL, REDIS_OPERATION_FAILURES_TOTAL, PROCESSED_REQUESTS, \
-     LOAD_SHED_REQUESTS_TOTAL
+    JOB_PROCESSING_LATENCY, LOAD_SHED_REQUESTS_TOTAL
 from app.shared.redis import redis_circuit_breaker, redis_client
 
 logger = logging.getLogger(__name__)
@@ -118,6 +118,13 @@ def save_result(job: QueueJob, result: PredictionResult | RiskSummaryResponse, q
         return False
 
     else:
+        duration_seconds = time.time() - job.created_at
+        record_metric_safely(
+            lambda: JOB_PROCESSING_LATENCY.labels(
+            tier=job.tier,
+            queue_type=job.queue_type,
+            ).observe(duration_seconds)
+        )
 
         record_metric_safely(
             lambda: PROCESSED_REQUESTS.labels(
