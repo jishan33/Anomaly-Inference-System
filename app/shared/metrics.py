@@ -52,18 +52,24 @@ RETRY_COUNT = Counter(
     ["operation"]
 )
 
-
-# Queue depth
 QUEUE_DEPTH = Gauge(
     "inference_queue_depth",
     "Number of jobs waiting in inference queue",
     ["worker_role", "tier", "queue_name"]
 )
 
+LATENCY_BUCKETS_SECONDS = (
+    0.005, 0.01, 0.025, 0.05, 0.075,
+    0.1, 0.25, 0.5, 0.75, 1.0,
+    2.5, 5.0, 7.5, 10.0,          # Existing boundaries
+    15, 30, 45, 60, 90, 120,      # Additional boundaries
+)
+
 QUEUE_WAIT_TIME = Histogram(
     "queue_wait_latency_seconds",
     "Time spent on queue waiting",
-    ["worker_role", "tier", "queue_name"]
+    ["worker_role", "tier", "queue_name"],
+    buckets=LATENCY_BUCKETS_SECONDS,
 )
 
 CURRENT_BATCH_SIZE = Gauge(
@@ -101,6 +107,13 @@ QUEUE_INGRESS_TOTAL = Counter(
     "queue_ingress_total",
     "Total number of ingress requests added to the queue",
     ["queue_name", "tier", "queue_type"]
+)
+
+JOB_PROCESSING_LATENCY = Histogram(
+    "job_processing_latency_seconds",
+    "Time spent on processing a job",
+    ["tier", "queue_name"],
+    buckets=LATENCY_BUCKETS_SECONDS,
 )
 
 ACTIVE_WORKERS = Gauge(
@@ -171,8 +184,8 @@ MODEL_LOAD_TIME = Histogram(
 WORKER_PROCESSING_LATENCY = Histogram(
     "worker_processing_latency_seconds",
     "Time spent processing inference jobs",
-    ["worker_role", "tier", "queue_name"]
-
+    ["worker_role", "tier", "queue_name"],
+    buckets=LATENCY_BUCKETS_SECONDS,
 )
 
 TRITON_CLIENT_ERRORS_TOTAL = Counter(
@@ -184,7 +197,8 @@ TRITON_CLIENT_ERRORS_TOTAL = Counter(
 WORKER_TRITON_REQUEST_LATENCY_SECONDS = Histogram(
     "worker_triton_request_latency_seconds",
     "Time spent on Triton Inference anomaly detection",
-    ["model_name", "model_version","tier"]
+    ["model_name", "model_version","tier"],
+    buckets=LATENCY_BUCKETS_SECONDS,
 )
 
 WORKER_TRITON_SERIALIZATION_SECONDS = Histogram(
@@ -248,4 +262,5 @@ VLLM_CLIENT_ERRORS = Counter(
 VLLM_CLIENT_BATCH_REQUEST_LATENCY = Histogram(
     "vllm_client_batch_request_latency_seconds",
     "Time spent processing risk summaries",
+    buckets=LATENCY_BUCKETS_SECONDS,
 )
