@@ -24,6 +24,10 @@ class JsonFormatter(logging.Formatter):
         # Include extra fields if present
         if hasattr(record, "extra_data"):
             log_record.update(record.extra_data)
+
+        if record.exc_info:
+            log_record["exception"] = self.formatException(record.exc_info)
+
         return json.dumps(log_record)
 
 class PrettyFormatter(logging.Formatter):
