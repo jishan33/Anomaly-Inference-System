@@ -13,8 +13,7 @@ def record_batch_metrics(batch: list[QueueJob], tier: Tier, worker_role: str, qu
         return
 
     record_metric_safely(
-        lambda:
-        WORKER_BATCH_SIZE.labels(
+        lambda: WORKER_BATCH_SIZE.labels(
             worker_role=worker_role,
             tier=tier,
             queue_name =queue_name,
@@ -23,7 +22,7 @@ def record_batch_metrics(batch: list[QueueJob], tier: Tier, worker_role: str, qu
     )
 
     record_metric_safely(
-        WORKER_BATCH_FLUSH_TOTAL.labels(
+        lambda: WORKER_BATCH_FLUSH_TOTAL.labels(
             worker_role=worker_role,
             tier=tier,
             queue_name =queue_name,

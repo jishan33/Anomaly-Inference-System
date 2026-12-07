@@ -122,7 +122,7 @@ def save_result(job: QueueJob, result: PredictionResult | RiskSummaryResponse, q
         record_metric_safely(
             lambda: JOB_PROCESSING_LATENCY.labels(
             tier=job.tier,
-            queue_type=job.queue_type,
+            queue_name=queue_name,
             ).observe(duration_seconds)
         )
 
