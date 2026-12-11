@@ -114,9 +114,121 @@
 #]
 # batch 3000 with 20 mins duration from 2026-12-04 17:18:00 to 2026-12-04 17:38:00
 
+# batch 2000 with 20 mins duration from 2026-12-07 14:08:00 to 2026-12-07 14:28:00
+# batch 2500 with 20 mins duration from 2026-12-07 14:34:00 to 2026-12-07 14:54:00
+
+# The initial 5 mins the system was struggling with the bursty load, massive queue depth and long processing latency.
+# But they both recovered after 5 mins so I wonder if it is related to the autoscaling setup. By comparing the
+# k8s and system dashboards, the autoscaling was triggered during the initial 5 mins. I wonder if no scaling would the
+# system perform better ?
+
+# update autoscaling triggers for risk summary queues.
+# batch 2500 with 20 mins duration from 2026-12-07 15:01:00 to 2026-12-07 15:21:00
+
+# batch 1000 with 20 mins duration from 2026-12-07 16:15:00 to 2026-12-07 16:35:00
+# batch 500 with 20 mins duration from 2026-12-07 17:00:00 to 2026-12-07 17:20:00
+# batch 250 with 20 mins duration from 2026-12-08 08:45:00 to 2026-12-08 09:05:00
+# batch 200 with 20 mins duration from 2026-12-08 09:13:00 to 2026-12-08 09:23:00
+# batch 200 with 20 mins duration from 2026-12-08 09:50:00 to 2026-12-08 10:10:00 (Laptop low batter (~ 5%) might affect the performance)
+# batch 250 with 20 mins duration from 2026-12-08 10:55:00 to 2026-12-08 11:15:00
+
+## update the batch config, only allow up to batch size 64, control the feed flow into inference clients.
+# batch 250 with 20 mins duration from 2026-12-08 12:05:00 to 2026-12-08 12:25:00
+
+# update the  "--max-num-active-seqs", from "256" to "512",
+# batch 250 with 20 mins duration from 2026-12-08 12:41:00 to 2026-12-08 13:01:00
+
+# batch 1000 with 20 mins duration from 2026-12-08 13:25:00 to 2026-12-08 13:55:00
+
+#" increase   ""--max-num-batched-tokens"", from 2048 to ""4096"",
+# "--max-num-active-seqs", "512",
+# batch 250 with 20 mins duration from 2026-12-08 14:50:00 to 2026-12-08 15:10:00
+
+# "--max-num-batched-tokens", "4096"",
+# "--max-num-active-seqs", "256",
+# batch 250 with 20 mins duration from 2026-12-08 16:03:00 to 2026-12-08 16:23:00
+
+# "--max-num-batched-tokens", "2048"",
+# "--max-num-active-seqs", "256",
+# batch 250 with 20 mins duration from 2026-12-08 16:50:00 to 2026-12-08 17:10:00
+
+# "--max-num-batched-tokens", "2048"",
+# "--max-num-active-seqs", "128",
+# batch 250 with 20 mins duration from 2026-12-08 17:47:00 to 2026-12-08 18:07:00
+
+# "--max-num-batched-tokens", "4096"",
+# "--max-num-active-seqs", "128",
+# batch 250 with 20 mins duration from 2026-12-09 08:43:00 to 2026-12-09 09:03:00
+# batch 250 with 20 mins duration from 2026-12-09 11:45:00 to 2026-12-09 12:05:00
+# performance improved and meet SLOs, suspect the iteration token was the bottleneck as the
+# Max P99 iteration token is 2719 (which is much higher than the previous max batch
+# token budget 2048).
+
+# "--max-num-batched-tokens", "4096"",
+# "--max_num_active_seqs", "128",
+# increase batch size from 250 to 300
+# batch 300 with 20 mins duration from 2026-12-09 13:52:00 to 2026-12-09 14:12:00
+# Worse Performance => Max Job processing P95, VIP 22.3s, Free 14.3s
+
+# "--max-num-batched-tokens", "4096"",
+# "--max_num_active_seqs", "64",
+# batch 250 with 20 mins duration from 2026-12-09 15:49:00 to 2026-12-09 15:09:00
+# worse performance
+
+# "--max-num-batched-tokens", "4096"",
+# "--max_num_active_seqs", "128",
+# batch 250 with 20 mins duration from 2026-12-10 08:31:00 to 2026-12-10 08:51:00 (vip job processing P95 did not meet its SLO)
+# VIP job processing P95 exceeds SLO targets, 13.6s
+# batch 250 with 20 mins duration from 2026-12-10 09:40:00 to 2026-12-10 10:00:00
+# batch 250 with 20 mins duration from 2026-12-10 11:40:00 to 2026-12-10 12:00:00 (vip job processing P95 did not meet its SLO)
+# batch 250 with 20 mins duration from 2026-12-10 12:10:00 to 2026-12-10 12:30:00 (vip job processing P95 did not meet its SLO)
+
+# update RATIO_THRESHOLDS from (200, 0.6) to (200, 0.5),
+# batch 250 with 20 mins duration from 2026-12-10 13:48:00 to 2026-12-10 14:08:00 ( VIP job processing P95 worsen)
+
+# max-num-active-seqs 128
+# max-num-batched-tokens, 6144
+# batch 250 with 20 mins duration from 2026-12-10 14:12:00 to 2026-12-10 14:32:00 (worse)
 
 
-BATCH_SIZE=${BATCH_SIZE:-3000}
+
+# "--max-num-batched-tokens", "4096"",
+# "--max_num_active_seqs", "128",
+# batch 250 with 20 mins duration from 2026-12-10 14:50:00 to 2026-12-10 15:10:00 (worse)
+
+# adaptive batch cap at 50
+# "--max-num-batched-tokens", "4096"",
+# "--max_num_active_seqs", "128",
+# batch 250 with 20 mins duration from 2026-12-10 15:00:00 to 2026-12-10 15:20:00 (worse)
+# FREE job processing P95 rising to 26.5s
+
+# "--max-num-batched-tokens", "4096"",
+# "--max_num_active_seqs", "128",
+# batch 250 with 20 mins duration from 2026-12-10 15:34:00 to 2026-12-10 15:54:00
+# batch 250 with 20 mins duration from 2026-12-10 16:03:00 to 2026-12-10 16:23:00
+
+
+# update the autoscale triggers, suspect the queue wait P95 takes up the most of time for the job processing latency P95
+# use more workers to execute queued jobs.
+# batch 250 with 20 mins duration from 2026-12-10 16:39:00 to 2026-12-10 16:59:00
+#⭐️| Tier | Target | New result | Headroom |
+   #|---|---:|---:|---:|
+   #| VIP | <10 s | **7.35 s ✅** | 2.65 s |
+   #| FREE | <15 s | **9.48 s ✅** | 5.52 s |
+
+# increase batch size from 250 to 300 with the same setup as above
+# To see if the system can still meet its SLO with increased workload.
+# batch 300 with 20 mins duration from 2026-12-10 17:51:00 to 2026-12-10 18:11:00
+
+# batch 300 with 20 mins duration from 2026-12-10 18:16:00 to 2026-12-10 18:36:00
+# batch 300 with 20 mins duration from 2026-12-10 18:36:00 to 2026-12-10 18:56:00
+
+
+
+
+
+
+BATCH_SIZE=${BATCH_SIZE:-250}
 URL=${URL:-http://localhost:80/risk_summary/async}
 DURATION=1200
 PAUSE_SECONDS=2
