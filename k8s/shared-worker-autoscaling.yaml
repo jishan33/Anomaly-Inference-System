@@ -17,6 +17,12 @@ spec:
         listName: anomaly_predict_free_jobs
         listLength: "300"
 
+    - type: redis
+      metadata:
+        address: redis.default.svc.cluster.local:6379
+        listName: risk_summary_free_jobs
+        listLength: "60"
+
     - type: prometheus
       metadata:
         serverAddress: http://prometheus-service.default.svc.cluster.local:9090
@@ -24,9 +30,20 @@ spec:
         query: |
           histogram_quantile(
             0.95, 
-            sum by(le) (rate(worker_processing_latency_seconds_bucket{worker_role="shared"}[5m]))
+            sum by(le) (rate(worker_processing_latency_seconds_bucket{queue_name="anomaly_predict_free_jobs"}[5m]))
           )
         threshold: "0.8"
+
+    - type: prometheus
+      metadata:
+        serverAddress: http://prometheus-service.default.svc.cluster.local:9090
+        metricName: worker_processing_latency_p95
+        query: |
+          histogram_quantile(
+            0.95, 
+            sum by(le) (rate(worker_processing_latency_seconds_bucket{queue_name="risk_summary_free_jobs"}[5m]))
+          )
+        threshold: "2"
 
     - type: cpu
       metricType: Utilization
