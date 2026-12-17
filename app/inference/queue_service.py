@@ -103,7 +103,10 @@ def save_result(job: QueueJob, result: PredictionResult | RiskSummaryResponse, q
 
         redis_circuit_breaker.call(
             lambda: redis_client.set(
-                f"job_result:{job.job_id}", payload),
+                name=f"job_result:{job.job_id}",
+                value=payload,
+                ex= 86400 # 24 hrs
+            ),
             operation_name="redis_set_result",
         )
 
