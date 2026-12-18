@@ -105,22 +105,22 @@ Application worker batching and vLLM continuous batching operate at different la
 
 ## Technology Stack
 
-| Layer | Technologies |
-|---|---|
-| Language and API | Python, FastAPI, Pydantic |
-| LLM serving | vLLM, Qwen2.5-1.5B-Instruct |
-| GPU infrastructure | RunPod, NVIDIA RTX A5000 |
-| Queue and results | Redis |
-| Containers and orchestration | Docker, local Kubernetes |
-| Autoscaling | KEDA, Horizontal Pod Autoscaler |
+| Layer | Technologies                                                           |
+|---|------------------------------------------------------------------------|
+| Language and API | Python, FastAPI, Pydantic                                              |
+| LLM serving | vLLM, Qwen2.5-1.5B-Instruct                                            |
+| GPU infrastructure | RunPod, NVIDIA RTX A5000                                               |
+| Queue and results | Redis                                                                  |
+| Containers and orchestration | Docker, local Kubernetes                                               |
+| Autoscaling | KEDA, Horizontal Pod Autoscaler                                        |
 | Monitoring | Prometheus, Grafana, GPU metrics exporter, kube-state-metrics, cAdvisor |
-| Networking | NGINX, Kubernetes Services |
-| Configuration | Kubernetes ConfigMaps and Secrets |
-| Anomaly detection | Triton Inference Server, scikit-learn IsolationForest |
+| Networking | Kubernetes Services                                                    |
+| Configuration | Kubernetes ConfigMaps and Secrets                                      |
+| Anomaly detection | Triton Inference Server, scikit-learn IsolationForest                  |
 
 ## Run the Platform
 
-The vLLM extension requires a running GPU endpoint, local Kubernetes, the repository's autoscaling dependencies and private connection/metrics configuration. Follow the [deployment guide](docs/02-deployment.md) and [vLLM operations guide](docs/vllm-operations.md) for setup.
+The vLLM extension requires a running GPU endpoint, local Kubernetes, the repository's autoscaling dependencies and private connection/metrics configuration. Follow the [deployment guide](docs/deployment.md) and [vLLM operations guide](docs/vllm-operations.md) for setup.
 
 ### 1. Configure GPU Serving
 
@@ -173,12 +173,11 @@ The platform also serves IsolationForest anomaly detection models through the Tr
 | [vLLM model serving](docs/vllm-model-serving.md) | Hybrid architecture, model configuration and serving integration |
 | [vLLM experiment results](docs/vllm-experiment-results.md) | Benchmark iterations, latency results and optimisation findings |
 | [vLLM operations](docs/vllm-operations.md) | Startup, monitoring, troubleshooting, shutdown and demo outline |
-| [Platform architecture](docs/01-architecture.md) | API, queue and worker design |
-| [Deployment](docs/02-deployment.md) | Docker and Kubernetes setup |
-| [Observability](docs/03-observability.md) | Metrics and monitoring |
-| [Autoscaling](docs/04-autoscaling.md) | KEDA/HPA and inference-aware scaling |
-| [Triton serving](docs/05-triton-serving.md) | Triton integration and dynamic batching |
-| [Model rollout](docs/06-model-rollout.md) | Versioning, canary and shadow traffic |
+| [Platform architecture](docs/architecture.md) | API, queue and worker design |
+| [Deployment](docs/deployment.md) | Docker and Kubernetes setup |
+| [Observability](docs/observability.md) | Metrics and monitoring |
+| [Triton serving](docs/triton-model-serving.md) | Triton integration and dynamic batching |
+| [Model rollout](docs/triton-model-rollout.md) | Versioning, canary and shadow traffic |
 
 
 ## Scope and Limitations
