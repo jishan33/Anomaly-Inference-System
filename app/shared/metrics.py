@@ -116,34 +116,6 @@ JOB_PROCESSING_LATENCY = Histogram(
     buckets=LATENCY_BUCKETS_SECONDS,
 )
 
-ACTIVE_WORKERS = Gauge(
-    "active_workers",
-    "Currently active workers",
-    ["worker_role"]
-)
-
-ACTIVE_SHARED_WORKERS = Gauge(
-    "active_shared_workers",
-    "Currently active shared workers",
-)
-
-ACTIVE_VIP_WORKERS = Gauge(
-    "active_vip_workers",
-    "Currently active vip workers",
-)
-
-WORKER_ACTIVE_STATE = Gauge(
-    "workers_active_state",
-    "Currently active worker state",
-    ["worker_role", "worker_id"]
-)
-
-SCALING_EVENTS_TOTAL = Counter(
-    "scaling_events_total",
-    "Total number of scaling events",
-    ["tier", "direction"]
-)
-
 #---------------------------------
 # Reliability
 #---------------------------------
