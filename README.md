@@ -1,7 +1,5 @@
 # Anomaly Inference System
 
-# Anomaly Inference System
-
 **GPU-backed LLM serving with vLLM, Kubernetes workers and measurable latency improvements.**
 
 An asynchronous inference platform that generates transaction risk summaries using **Qwen2.5-1.5B-Instruct**, served by **vLLM on an NVIDIA RTX A5000**. FastAPI accepts jobs, Redis separates submission from processing, and tier-specific workers batch requests and store generated results for retrieval.
@@ -82,11 +80,11 @@ Redis provides both queueing and result storage. Workers write the generated sum
 | Asynchronous processing | FastAPI submission, Redis queues, job-ID-based result retrieval |
 | Tier-aware processing | Separate VIP and FREE queues, worker groups and admission limits |
 | Worker batching | Adaptive application batches, capped at 64 in the final experiment |
-| Autoscaling | KEDA/HPA with queue-depth and worker-processing latency signals |
+| Autoscaling | KEDA/HPA with queue-depth worker-processing latency, and CPU usage signals |
 | Failure handling | Request timeouts, retries, circuit breaker, job expiry and dead-letter queue |
 | Result lifecycle | 24-hour Redis result retention |
-| Observability | Queue depth, queue wait, job latency, TTFT, ITL, TPOT, decode latency, GPU utilisation, VRAM and KV-cache usage |
-| Operational workflow | Startup checks, smoke tests, troubleshooting and manual GPU shutdown |
+| Observability | Application, serving and infrastructure metrics, including queue depth, job latency, TTFT, ITL, CPU/GPU utilisation, VRAM usage and KV-cache usage. See the [observability guide](docs/observability.md) for details |
+| Operational workflow | Startup checks, smoke tests, troubleshooting and manual GPU shutdown. See the [operations guide](docs/vllm-operations.md) for details. |
 
 Application worker batching and vLLM continuous batching operate at different layers: workers group jobs into calls, while vLLM schedules model execution across active sequences.
 
