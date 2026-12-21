@@ -131,7 +131,9 @@ From the repository root, build the application image and apply the manifests af
 ```bash
 docker build -t anomaly-inference-system:latest .
 kubectl apply -f k8s/
-kubectl rollout restart deployment shared-worker vip-worker anomaly-inference-system```
+kubectl rollout restart deployment shared-worker vip-worker anomaly-inference-system
+
+```
 
 Ensure the image is available to your Kubernetes cluster. If deploying the Triton component, also build its image:
 
