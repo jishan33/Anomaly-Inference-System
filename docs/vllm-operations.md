@@ -6,9 +6,11 @@ This runbook covers the documented hybrid experiment: FastAPI, Redis and tier wo
 The GPU server is not deployed in Kubernetes. See [serving architecture](vllm-model-serving.md) and [experiment results](vllm-experiment-results.md).
 
 
-## Configuration to Preserve
+## Baseline Configuration & Reproducibility
 
-| Setting                           | Recorded value                                      |
+### 1.Model & Inference Configuration
+
+| Parameter                         | Configuration Value                                 |
 |-----------------------------------|-----------------------------------------------------|
 | Model                             | `Qwen/Qwen2.5-1.5B-Instruct`                        |
 | API model name                    | `request-explainer`                                 |
@@ -26,8 +28,9 @@ The GPU server is not deployed in Kubernetes. See [serving architecture](vllm-mo
 | Container image                   | image: `vllm/vllm-openai@sha256:626d4b152473e627bf5e90e91e4e37a654e9e3701c27926e89acec55a6cc3c56`  |
 
 
+### 2. Infrastructure & Operational Configuration
 
-| Configuration | Recorded value or configuration location |
+| Component | configuration Details |
 |---|---|
 | Kubernetes resources | Namespaces: `default`, `keda`, `kube-system`. Worker deployments: `shared-worker`, `vip-worker`. |
 | vLLM connection | `VLLM_URL` and `VLLM_API_KEY`, supplied through the worker’s Kubernetes Secret. |
