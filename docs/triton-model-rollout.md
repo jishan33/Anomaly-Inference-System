@@ -1,7 +1,5 @@
 # Model Rollout
 
-## Overview
-
 The platform supports production-style model deployment strategies.
 
 Current rollout modes:
@@ -10,7 +8,6 @@ Current rollout modes:
 - Canary
 - Shadow
 
----
 
 # Model Versioning
 
@@ -23,10 +20,9 @@ Stable
 
 Version 2
 
-Candidate
+Canary
 ```
 
----
 
 # Output Contract
 
@@ -37,7 +33,6 @@ Each model returns:
 
 Maintaining a stable output schema ensures compatibility between model versions.
 
----
 
 # Canary Deployment
 
@@ -59,7 +54,6 @@ Version 2
 
 Version-specific metrics monitor rollout behaviour.
 
----
 
 # Shadow Traffic
 
@@ -87,7 +81,6 @@ Compare only
 
 The candidate model never affects production responses.
 
----
 
 # Model Comparison
 
@@ -98,8 +91,6 @@ The platform compares:
 - Score difference
 - Prediction distribution
 - Score distribution
-
----
 
 # Promotion Criteria
 
@@ -116,8 +107,6 @@ Model Behaviour:
 - Prediction distribution
 - Score distribution
 - Output compatibility
-
----
 
 # Rollback
 

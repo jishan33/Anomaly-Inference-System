@@ -2,7 +2,7 @@ import unittest
 
 from app.api import transaction as txn_module
 from app.api.models.transaction import RiskLabel, Transaction
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pydantic import ValidationError
 from redis.exceptions import RedisError
 from unittest.mock import patch
@@ -16,7 +16,7 @@ NOW = 1_000.0
 def make_transaction(token=TRANSACTION_TOKEN):
     return Transaction(
         amount=150.0,
-        created_at="2026-11-12T03:00:00+00:00",
+        created_at=1797827612.589,
         type="PAYMENT",
         customer_token=CUSTOMER_TOKEN,
         transaction_token=token,
@@ -56,7 +56,7 @@ class TestTransaction(unittest.TestCase):
         self.assertIn(transaction.type, {"PAYMENT", "REFUND", "TRANSFER"})
         self.assertRegex(transaction.transaction_token, r"^TXN_[A-F0-9]{26}$")
         self.assertEqual(
-            datetime.fromisoformat(transaction.created_at).utcoffset(),
+            datetime.fromtimestamp(transaction.created_at, tz=timezone.utc).utcoffset(),
             timedelta(0),
         )
 

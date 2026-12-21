@@ -22,7 +22,7 @@ do
   for i in $(seq 1 $BATCH_SIZE)
   do
     AMOUNT=$((RANDOM % 100 + 1))
-    CREATED_AT=$(date -u '+%Y-%m-%dT%H:%M:%SZ')
+    CREATED_AT=$(python3 -c 'import time; print(time.time())')
 
     case $((RANDOM % 3)) in
         0) TYPE="PAYMENT" ;;

@@ -61,7 +61,7 @@ Example Interpretations:
 
 ```Text
 High replica count + low CPU utilization + low queue depth
-= possible over-provisioning
+= possible saturation; investigate the limiting component
 
 High queue depth + high latency + high CPU/Triton latency
 = under-provisioning or bottleneck
@@ -87,7 +87,7 @@ Useful signals include:
 Example formulas: 
 ```Text
 - requests_per_worker = total_request_rate / worker_replicas
-- requests_per_triton_replica = triton_request_rate / triton_replicas
+- requests_per_triton = triton_request_rate / triton_replicas
 - cost_efficiency_proxy = successful_requests / total_replicas
 ```
 

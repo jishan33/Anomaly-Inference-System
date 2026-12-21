@@ -1,7 +1,4 @@
 # Deployment
-
-## Overview
-
 The platform uses local Kubernetes for FastAPI, Redis, workers, Triton and monitoring, with vLLM deployed separately on a RunPod GPU Pod. Docker builds the application and Triton images, while Kubernetes manifests define the local workloads, configuration and autoscaling.
 
 | Environment | Purpose |
@@ -11,7 +8,7 @@ The platform uses local Kubernetes for FastAPI, Redis, workers, Triton and monit
 
 The vLLM experiment does not run entirely in Kubernetes. FastAPI, Redis and workers run locally, while workers call the remote RunPod vLLM endpoint. Triton serves the anomaly detection models inside Kubernetes.
 
-See [architecture](01-architecture.md) for request and result flows, and [vLLM operations](vllm-operations.md) for GPU startup, configuration and troubleshooting.
+See [architecture](architecture.md) for request and result flows, and [vLLM operations](vllm-operations.md) for GPU startup, configuration and troubleshooting.
 
 ## Deployment Locations
 
@@ -210,7 +207,7 @@ Stopping only the load generator or vLLM Python process does not stop rented GPU
 - [Architecture](architecture.md)
 - [Observability](observability.md)
 - [Triton serving](triton-model-serving.md)
-- [Model rollout](triton-model-rollout.md)
+- [Triton model rollout](triton-model-rollout.md)
 - [vLLM model serving](vllm-model-serving.md)
 - [vLLM operations](vllm-operations.md)
 - [vLLM experiment results](vllm-experiment-results.md)

@@ -1,5 +1,4 @@
-
-## Overview
+# vLLM Model Serving
 
 The platform extends its asynchronous inference pipeline with GPU-backed text generation using vLLM. The risk-summary feature generates a short explanation from the facts supplied in a transaction request.
 
@@ -9,7 +8,7 @@ This separation allows worker capacity and model-serving configuration to be adj
 
 The generated text is an explanation of supplied facts. It is not a validated risk score or a comprehensive assessment of customer behaviour.
 
----
+
 ## Actual Deployment
 
 The experiment uses a hybrid deployment: application components run in the local Kubernetes environment, while the vLLM server runs separately on RunPod.
@@ -29,12 +28,8 @@ The GPU server is not deployed into the local Kubernetes cluster. A Kubernetes G
 The risk-summary path calls vLLM directly; Triton remains the serving layer for the anomaly-detection models. Triton registry aliases, canary routing and shadow validation should not be assumed to apply to the vLLM extension.
 
 
----
 
-## Request Flow 
-
----
-
+## Request Flow
 ### Request Admission, Batch Processing, and Request Retrieval
 
 The diagram shows logical application interactions. It omits ingress and provider proxy hops; confirm those hops before using it as a network deployment diagram. Redis queues and result storage are grouped into one participant because they belong to the same Redis service.
@@ -89,7 +84,7 @@ sequenceDiagram
 
 Result retrieval is illustrated after completion. Submission returns a job ID; it does not wait for model generation. Pending-result responses and client polling behaviour depend on the result endpoint implementation.
 
----
+
 ## Worker Failure Handling
 
 ```mermaid
@@ -134,7 +129,7 @@ sequenceDiagram
 
 A job-age check before inference does not automatically cancel generation already in progress. A client timeout also does not, by itself, prove that server-side generation has stopped.
 
----
+
 ## Model and Serving Configuration
 
 The configuration below combines the supplied launch arguments, startup log, NVIDIA-SMI output and worker request body. The startup log confirms the pinned model and tokenizer revisions and successful application startup.
@@ -160,6 +155,7 @@ Model and Runtime
 | MFU metrics                         | Enabled through `--enable-mfu-metrics` |
 
 The model and tokenizer both load from the same pinned Hugging Face repository commit. The served model name, request-explainer, is the API-facing name and is separate from that revision.
+
 
 ### Generation Request
 Each transaction becomes a separate conversation containing a shared system instruction and the transaction facts. The worker submits these conversations together through the batch endpoint.
@@ -215,7 +211,6 @@ The explicit temperature=0 selects greedy decoding rather than random top-p samp
 
 Stop conditions and n are not explicitly set in the supplied request body; record their effective server/model defaults in the reproducible operations configuration.
 
----
 
 ## Scheduler Settings
 
@@ -231,7 +226,6 @@ The active-request cap of 128 is within the runner capacity of 256. These limits
 
 The 4,096-token iteration budget applies across scheduled sequences. The 2,048-token model length applies to each request's prompt and generated output, so the two settings do not conflict. See the vLLM engine arguments.
 
----
 
 ## Worker Integration
 
@@ -246,9 +240,8 @@ Workers perform the application-specific orchestration:
 
 The prompt asks the model to explain the request using only supplied facts. This constrains the intended task but does not guarantee factual correctness. Missing customer history must remain unknown rather than being inferred as if it were available.
 
---- 
-## Batching and Scheduling
 
+## Batching and Scheduling
 The pipeline contains two separate batching layers.
 
 | Layer | Unit of work | Decision |
@@ -256,10 +249,8 @@ The pipeline contains two separate batching layers.
 | Worker adaptive batching | Application jobs | How many jobs to collect and how long to wait, based on queue depth |
 | vLLM continuous batching | Sequences and tokens | Which work to execute during each model iteration, subject to scheduler and memory constraints |
 
---- 
 
 ### Worker Adaptive Batching
-
 The worker chooses a target batch size and collection timeout from the queue-depth policy. Larger batches can amortise request overhead, but can also increase collection time, inference turnaround and the amount of work affected by a failed batch call.
 
 The complete threshold table belongs beside the worker configuration. Confirm the final VIP and FREE policies independently; experimental batch caps changed during tuning. A load-generator batch size is a third quantity: it describes submitted load, not necessarily the batch sent by a worker.
@@ -272,7 +263,6 @@ With chunked prefill enabled, prompt processing can be split across iterations a
 
 Both tiers share the GPU serving endpoint. Separate Redis queues and worker pools provide application-level separation, but this draft does not claim dedicated GPU capacity or VIP-aware scheduling inside vLLM.
 
----
 
 ## Serving Trade-offs
 
@@ -294,4 +284,3 @@ Both tiers share the GPU serving endpoint. Separate Redis queues and worker pool
 
 The existing vLLM load-testing findings are the source for the tuning discussion. Detailed results remain there until the experiment document is prepared.
 
----

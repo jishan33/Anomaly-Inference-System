@@ -5,7 +5,6 @@ This runbook covers the documented hybrid experiment: FastAPI, Redis and tier wo
 
 The GPU server is not deployed in Kubernetes. See [serving architecture](vllm-model-serving.md) and [experiment results](vllm-experiment-results.md).
 
----
 
 ## Configuration to Preserve
 
@@ -58,7 +57,6 @@ After creating or replacing a RunPod Pod:
 5. Confirm that Prometheus can read the mounted target files and that both scrape targets are healthy.
    Keep scrape credentials in Prometheus’s authentication configuration. Ensure VLLM_API_KEY matches the key configured on the vLLM server.
 
----
 
 ## Startup
 
@@ -74,7 +72,7 @@ After creating or replacing a RunPod Pod:
 
 VLLM_SERVER_DEV_MODE=1 enables development endpoints; it is not required for ordinary inference or /metrics. Keep these endpoints restricted to the experiment operator. Do not assume the inference API key protects administrative routes or the separate GPU exporter. Disable development mode for general/production traffic. See vLLM development mode.
 
----
+
 
 ## Environment Checks
 
@@ -85,7 +83,6 @@ python3 -c 'import vllm, torch; print("vLLM:", vllm.__version__); print("PyTorch
 
 Run these in the serving container, not the laptop's Python environment. Save the output with the run record.
 
----
 
 ## Serving Arguments 
 
@@ -111,7 +108,6 @@ The following command is configured as the RunPod container startup command. It 
 
 Check the installed runtime's --help if an argument is rejected. Restore the tested image rather than silently deleting tuning arguments. Confirm prefix caching and chunked prefill in startup logs, and retain effective generation defaults alongside explicit request parameters.
 
----
 
 ## Health and Smoke Test
 Inside the GPU container:
@@ -126,7 +122,6 @@ Verify that /v1/models advertises request-explainer. A successful health respons
 
 From the worker environment, use its configured endpoint and authentication. Do not expose unauthenticated inference, metrics or administrative routes publicly. Do not paste credentials into run records.
 
----
 
 ## Start the GPU Metrics Exporter
 
@@ -151,7 +146,6 @@ If the endpoint does not respond, inspect /workspace/metrics/nvml_exporter.log. 
 
 nohup does not restart the exporter after a crash or Pod restart. Rerun the startup commands after restarting the Pod, or configure a process supervisor. The script persists on the volume, but the running process does not. The > redirection overwrites the previous log on each launch; archive it first if needed.
 
----
 
 ## Monitoring During a Run
 This is the checklist of dashboards and signals to watch while a load test is running. It helps detect overload, locate the bottleneck and confirm that monitoring is collecting evidence. The resulting measurements and comparisons belong in [the experiment results](vllm-experiment-results.md); this section explains what the operator should watch.
@@ -180,7 +174,7 @@ histogram_quantile(
 ```
 Record the maximum observed value during the run: VIP must remain at or below 10 seconds, FREE at or below 15 seconds for the test's latency criterion. Preserve the time range, query step and histogram buckets. Record warm-up separately and do not silently remove startup breaches. Missing scrape data is not a zero-error observation.
 
----
+
 
 ## Troubleshooting Runbook
 
@@ -202,7 +196,7 @@ kubectl -n <namespace> get hpa
 kubectl -n <namespace> describe pod <worker-pod>
 kubectl -n <namespace> logs deployment/<worker-deployment> --since=10m
 ```
----
+
 
 ## Controlled Shutdown and Cost Check
 
@@ -217,7 +211,7 @@ Stopping a RunPod Pod releases its GPU and can leave retained storage; restartin
 
 👉 The GPU rate used for this experiment was US$0.27/hour. After load testing, manually stop the GPU Pod in the RunPod console to avoid continued GPU charges.
 
----
+
 ## Five-Minute Demonstration
 Demonstrate the GPU-powered risk summary service running on an NVIDIA RTX A5000, using the vllm demo slides as a visual guide.
 
@@ -237,7 +231,6 @@ Demonstrate the GPU-powered risk summary service running on an NVIDIA RTX A5000,
 Use saved dashboards and the comparison slide to present the measured changes. Keep test conditions and detailed measurements in the [experiment results](vllm-experiment-results.md).
 The demonstration uses synthetic traffic, and summaries are based only on supplied facts.
 
----
 
 ## References
 1. [vLLM engine arguments](https://docs.vllm.ai/en/v0.35.0/configuration/engine_args/)
