@@ -1,7 +1,4 @@
 # Architecture
-
-## Overview
-
 The Anomaly Inference System combines **GPU-backed transaction risk summaries through vLLM** with **anomaly detection through Triton Inference Server**. Both paths use shared FastAPI, Redis and worker infrastructure for asynchronous submission, tier-aware processing and result retrieval.
 
 The tested deployment is hybrid: application services, Triton and monitoring run in local Kubernetes, while vLLM runs in a separate RunPod container on one NVIDIA RTX A5000. This project explores production serving patterns through controlled experiments; it is not a production service.
@@ -116,8 +113,9 @@ Admission checks reject new submissions when the selected tier’s queue reaches
 Both tiers share the same vLLM GPU endpoint. VIP prioritisation occurs in the application’s queue-processing policy; it does not reserve GPU capacity for VIP requests. Increasing worker replicas can reduce Redis queue wait, but may also increase contention at the shared serving endpoint.
 
 ## Failure Handling and Result Lifecycle
+The platform uses request timeouts, retries, a Redis circuit breaker, job-expiry checks and a dead-letter queue. When workers catch processing exceptions, affected jobs are requeued or sent to the DLQ according to the retry policy.
 
-The platform includes request timeouts, retries, a circuit breaker, job-expiry checks and a dead-letter queue. Retry limits, eligibility and failure destinations are controlled by the application implementation and configuration.
+Multiple worker replicas allow processing to continue when one fails, while Kubernetes restores worker capacity. Recovery of jobs already removed from Redis when a worker terminates abruptly is not currently implemented.
 
 Job expiry and result retention serve different purposes:
 
@@ -129,7 +127,7 @@ Job expiry and result retention serve different purposes:
 
 New completed results are stored with **24-hour retention**. This limits accumulation over time, but does not impose a hard memory bound during a large traffic burst.
 
-A client timeout does not prove that server-side generation stopped. Queueing and retries alone also do not establish exactly-once processing or recovery of every in-flight job after a worker crash.
+A future recovery mechanism could track accepted jobs and completion state durably, then reconcile stale in-flight jobs and requeue eligible work. This follows a pattern I previously used with a backfiller and Snowflake. It would require idempotent processing or result handling because a timed-out or interrupted request may have completed inference before its result was recorded.
 
 ## Deployment and Scaling
 
@@ -160,8 +158,7 @@ The final experiment combined scheduler tuning, a worker batch cap of 64 and ear
 | Kubernetes | Pod health, CPU/memory usage and scaling activity |
 
 These signals locate delays across the full path. An empty vLLM queue does not establish low Redis queue wait, and high GPU utilisation does not establish that tier latency targets are met. VRAM allocation and active KV-cache usage are different measurements.
-
-See [observability](observability.md), [dashboards](07-dashboards.md) and [vLLM operations](vllm-operations.md).
+See [observability](observability.md) and [vLLM operations](vllm-operations.md).
 
 ## Engineering Trade-offs
 

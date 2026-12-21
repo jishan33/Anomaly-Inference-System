@@ -22,7 +22,7 @@ class RiskLabel(StrEnum):
 class Transaction(BaseModel):
     amount: float
     customer_token: CustomerTokenStr
-    created_at: str
+    created_at: float
     transaction_token: TransactionTokenStr
     type: str
     is_new_destination: bool | None = None

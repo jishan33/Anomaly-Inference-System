@@ -22,7 +22,7 @@ def generate_random_transaction() -> Transaction:
     random_date_obj = fake.date_time_between(start_date='-5m', end_date='now', tzinfo=timezone.utc)
     return Transaction(
         amount=fake.pyfloat(left_digits=6, right_digits=2, positive=True, min_value=0.01),
-        created_at=random_date_obj.isoformat(),
+        created_at=random_date_obj.timestamp(),
         type=random.choice(["PAYMENT", "REFUND", "TRANSFER"]),
         customer_token=generate_exact_customer_token(),
         transaction_token=f"TXN_{fake.uuid4().replace('-', '')[:26].upper()}"

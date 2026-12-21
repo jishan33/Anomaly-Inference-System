@@ -1,12 +1,9 @@
 # Triton Model Serving
 
-## Overview
-
 The platform separates request orchestration from model execution using NVIDIA Triton Inference Server.
 
 Triton acts as the dedicated model serving layer, allowing workers to focus on queue processing, request scheduling, and inference orchestration while delegating model loading, batching, and execution to a centralized serving infrastructure.
 
----
 
 # Serving Architecture
 
@@ -54,7 +51,6 @@ Triton acts as the dedicated model serving layer, allowing workers to focus on q
            └── v1
 ```
 
----
 
 # Triton Responsibilities
 
@@ -69,11 +65,8 @@ Triton is responsible for:
 
 Workers communicate with Triton through the HTTP inference API and do not load model artifacts locally.
 
----
 
 # Multi-Model Serving
-
-## Overview
 
 The platform supports serving multiple logical models from a single Triton deployment.
 
@@ -83,7 +76,6 @@ that host dozens or hundreds of models.
 Externalizing model selection through runtime configuration allows new models to be introduced without changing inference logic,
 while Triton provides centralized model management, versioning, and observability.
 
----
 
 ## Current models
 
@@ -92,7 +84,6 @@ while Triton provides centralized model management, versioning, and observabilit
 | `transaction_anomaly_detector` | Detect anomalous transactions |
 | `volume_anomaly_detector` | Detect abnormal transaction volume |
 
----
 
 ## Runtime Model Routing
 
@@ -114,7 +105,7 @@ This approach enables:
 - Centralized model serving
 - Simplified deployment
 
----
+
 ## Multi-Model Serving Trade-offs
 
 ### Benefits
@@ -159,7 +150,6 @@ This allows:
 
 without modifying application code.
 
----
 
 # Python Backend
 
@@ -172,7 +162,6 @@ Each model implements the Triton lifecycle methods:
 
 The Python Backend enables custom preprocessing and postprocessing while leveraging Triton's serving infrastructure.
 
----
 
 # Dynamic Batching
 
@@ -193,19 +182,13 @@ Trade-offs:
 - Slight increase in request latency
 - Higher queue latency under light workloads
 
----
 
 # Runtime Metadata
 
-Workers retrieve model metadata directly from Triton instead of maintaining local model information.
+The local model registry defines model selection and version aliases. The FastAPI `/model_metadata` endpoint retrieves model metadata directly from Triton, including reported model name and versions.
 
-This makes Triton the runtime source of truth for:
+The registry captures application routing configuration, while Triton reports serving metadata. Model readiness and server health are checked separately through Triton’s readiness and health APIs.
 
-- Available model versions
-- Model metadata
-- Serving status
-
----
 
 # Latency Decomposition
 

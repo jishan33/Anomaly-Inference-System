@@ -253,11 +253,11 @@ def record_shadow_comparison(
 def get_model_metadata():
     try:
         model_name = determine_model_name()
-        metadata: dict = TRITON_CLIENT.get_model_metadata(model_name)
+        metadata = TRITON_CLIENT.get_model_metadata(model_name)
 
         return {
-            "name": metadata.get("name", "unknown"),
-            "version": (metadata.get("versions") or ["unknown"])[0],
+            "name": metadata.name or "unknown",
+            "version": metadata.versions[0] if metadata.versions else "unknown",
         }
 
     except Exception as e:

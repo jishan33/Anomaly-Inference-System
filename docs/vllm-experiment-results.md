@@ -26,7 +26,6 @@ During testing, zero failures and zero rejections were observed, with 100% job c
 
 The main finding is that scheduler tuning and application queue processing must be evaluated together. Queue-wait measurements and improved results after worker scaling support insufficient worker concurrency as a contributing bottleneck.
 
----
 
 ## Service Objectives
 | Objective | Target | Observed outcome |
@@ -49,7 +48,6 @@ histogram_quantile(
 )
 ```
 
----
 
 ## Workload and Measurement Scope
 
@@ -79,7 +77,6 @@ The experiment distinguishes submission settings, worker batches and measured ra
 
 A batch API call can contain multiple conversations. Its request rate is therefore not a job-throughput measurement. The queue rates below measure application jobs and are labelled jobs/s to distinguish them from serving HTTP calls/s. They do not establish completed-result throughput unless the processing counter is recorded after successful result storage.
 
----
 
 ## Configuration Iterations
 
@@ -96,7 +93,6 @@ All tests below used load-generator batch size 250. Run IDs identify the corresp
 | 6 | RUN-049 | 128 | 4,096 | 2 / 2 | Adaptive batch cap 50                               |
 | 7 | RUN-050 | 128 | 4,096 | 3 / 3 | Adaptive batch cap 64; autoscaling triggers updated |
 
----
 
 ## Benchmark Results
 
@@ -111,6 +107,7 @@ All tests below used load-generator batch size 250. Run IDs identify the corresp
 | 6 | RUN-049 | 1.33 | 14.40 s | 26.50 s | Fail: both tiers                               |
 | 7 | RUN-050 | 1.96 | 7.35 s | 9.48 s | Pass; five additional passing validation tests |
 
+
 ## Baseline-to-Final Improvement
 
 | Tier | Test 0 | Test 7 | Reduction | Relative reduction | Final headroom |
@@ -118,7 +115,7 @@ All tests below used load-generator batch size 250. Run IDs identify the corresp
 | VIP | 13.20 s | 7.35 s | 5.85 s | 44.3% | 2.65 s below the 10 s target |
 | FREE | 14.30 s | 9.48 s | 4.82 s | 33.7% | 5.52 s below the 15 s target |
 
----
+
 
 ## Optimisation Findings
 ### Scheduler Tuning Alone Was Inconsistent
@@ -150,7 +147,6 @@ Both worker groups scaled from two to three replicas. The resulting latency impr
 
 These thresholds are empirical choices for this workload, rather than universal failure boundaries. The exact autoscaler queries, polling and cooldown settings belong in deployment configuration.
 
----
 
 ## GPU Utilisation and VRAM Usage
 Across the tests, GPU utilisation remained close to 100% and VRAM usage around 96% while load was running, including after latency improved. These are observations during active testing, not separately calculated whole-run averages.
@@ -169,7 +165,6 @@ Here, VRAM usage means used device-memory bytes divided by total device-memory b
 
 At the initial latency breach, vLLM waiting requests and TTFT/ITL increased despite KV-cache usage remaining around 35%. High GPU activity and VRAM usage alone therefore did not establish cache exhaustion, a compute-bound bottleneck or an absolute capacity limit. The useful outcome was improved latency and queue behaviour at similarly high GPU activity; assess capacity using those signals alongside throughput, preemptions and allocation failures.
 
----
 
 ## GPU Cost
 The experiment used one NVIDIA RTX A5000 on RunPod at 0.27 USD per hour. A 20-minute run costs approximately 0.09 USD in GPU compute.

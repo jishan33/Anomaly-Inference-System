@@ -239,7 +239,7 @@ echo "Launching up to $BATCH_SIZE requests per wave with a ${PAUSE_SECONDS}s pau
 
 while (( SECONDS < END_TIME )); do
   echo "--> Launching a wave..."
-  CREATED_AT=$(date -u '+%Y-%m-%dT%H:%M:%SZ')
+  CREATED_AT=$(python3 -c 'import time; print(time.time())')
 
   for ((i = 0; i < BATCH_SIZE && SECONDS < END_TIME; i++)); do
     AMOUNT=$((RANDOM % 100 + 1))

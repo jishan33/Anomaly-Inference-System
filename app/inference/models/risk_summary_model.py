@@ -8,7 +8,7 @@ from app.api.models.transaction import Transaction, RiskLabel
 
 class RiskSummaryRequest(BaseModel):
     amount: float
-    created_at: str
+    created_at: float
     job_id: str
     type: str
     is_new_destination: bool | None = None

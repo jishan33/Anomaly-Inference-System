@@ -20,7 +20,7 @@ The registry tracks:
 - Input contract 
 - Output contract
 
-Workers resolve logical aliases such as `stable`, `candidate`, `canary`, or `shadow` into physical Triton model versions 
+Workers resolve logical aliases such as `stable`, `canary`, or `shadow` into physical Triton model versions 
 before calling Triton.
 
 This makes model routing safer and more production-like because serving code depends on stable logical aliases rather than
@@ -51,13 +51,10 @@ stable = model is the default production version
                     Registered
                             │
                             ▼
-                    Candidate
+                    Shadow Validation -> Metrics Comparison
                             │
-                            ├── Shadow Validation
-                            │        │
-                            │        ▼
-                            │   Metrics Comparison
-                            │
+                            │        
+                            │                             
                             ▼
                     Canary Rollout
                             │

@@ -19,7 +19,19 @@ The goal is not to maximize throughput at any cost. The goal is to find the high
 
 These capacity numbers are based on local Kubernetes load testing and should be treated as benchmark estimates, not production guarantees.
 
----
+
+
+## Worker Processing Latency SLOs
+
+The Triton workload uses the following worker-processing latency targets:
+
+| Worker | SLO |
+|---|---|
+| Shared worker | P95 processing latency ≤ 1 second |
+| VIP worker | P95 processing latency ≤ 700 ms |
+
+Evaluate these targets alongside queue depth and throughput during capacity testing. They apply to worker processing, not total job latency including Redis queue wait. Autoscaling thresholds are separate triggers that can be set below these limits to provide headroom.
+
 
 ## Maximum Capacity vs Safe Capacity
 
@@ -134,8 +146,6 @@ Estimated required capacity per VIP worker:
 
 The VIP worker pool is intentionally provisioned with fixed capacity because VIP traffic is latency-sensitive. The goal is to avoid waiting for autoscaling before VIP requests receive sufficient processing capacity.
 
-Since VIP traffic is approximately one-third of Free-tier traffic, three VIP replicas provide enough reserved capacity for this local benchmark target.
-
 ---
 
 ### Shared Worker Capacity
@@ -169,7 +179,7 @@ Shared worker replicas:
 Autoscaling thresholds:
 
 ```text
-worker processing latency P95: 900ms
+worker processing latency P95: 800ms
 CPU utilization: 70%
 ```
 
@@ -304,19 +314,19 @@ These numbers are local benchmark estimates, not production SLAs.
 
 ## Bottleneck Interpretation
 
-| Signal                                  | Meaning                                          | Capacity Action                                                                |
-| --------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------ |
-| Queue depth rising                      | Workers cannot drain queue fast enough           | Add workers, reduce batch wait, or tune batch size                             |
-| Queue wait P95 rising                   | Jobs are waiting too long before processing      | Scale workers or shed lower-priority traffic                                   |
-| Worker P95 rising + Triton latency low  | Worker-side bottleneck                           | Optimize worker logic, Redis access, serialization, batching, or result saving |
-| Worker P95 rising + Triton latency high | Triton/model serving bottleneck                  | Add Triton replicas or tune Triton dynamic batching                            |
-| Triton queue latency rising             | Triton is saturated or batching wait is too high | Add Triton replicas or reduce Triton max queue delay                           |
-| Load shedding starts                    | Demand exceeds safe capacity                     | Scale, reject Free traffic, protect VIP                                        |
-| HPA desired > available                 | Kubernetes cannot satisfy scaling target         | Check scheduling, resource requests, limits, or node capacity                  |
-| Replicas high + low traffic             | Over-provisioning                                | Reduce min replicas or adjust autoscaling thresholds                           |
-| Processed rate below ingress rate       | System cannot keep up with incoming demand       | Scale bottlenecked layer or shed load                                          |
-| Effective batch size too low            | Batching is not being used efficiently           | Increase traffic, adjust preferred batch sizes, or tune wait time              |
-| Effective batch size high + P95 high    | Batching improves throughput but hurts latency   | Reduce max batch size or max wait time                                         |
+| Signal                                                     | Meaning                                          | Capacity Action                                                                |
+|------------------------------------------------------------| ------------------------------------------------ | ------------------------------------------------------------------------------ |
+| Queue depth rising                                         | Workers cannot drain queue fast enough           | Add workers, reduce batch wait, or tune batch size                             |
+| Queue wait P95 rising                                      | Jobs are waiting too long before processing      | Scale workers or shed lower-priority traffic                                   |
+| Worker P95 rising + Triton latency low                     | Worker-side bottleneck                           | Optimize worker logic, Redis access, serialization, batching, or result saving |
+| Worker P95 rising + Triton latency high                    | Triton/model serving bottleneck                  | Add Triton replicas or tune Triton dynamic batching                            |
+| Triton queue latency rising                                | Triton is saturated or batching wait is too high | Add Triton replicas or reduce Triton max queue delay                           |
+| Load shedding starts                                       | Demand exceeds safe capacity                     | Scale, reject Free traffic, protect VIP                                        |
+| HPA desired > available                                    | Kubernetes cannot satisfy scaling target         | Check scheduling, resource requests, limits, or node capacity                  |
+| Replicas high + low traffic                                | Over-provisioning                                | Reduce min replicas or adjust autoscaling thresholds                           |
+| Processed rate below ingress rate                          | System cannot keep up with incoming demand       | Scale bottlenecked layer or shed load                                          |
+| Small observed worker batches                              | Batching is not being used efficiently           | Increase traffic, adjust preferred batch sizes, or tune wait time              |
+| Large observed worker batches with high worker P95 latency | Batching improves throughput but hurts latency   | Reduce max batch size or max wait time                                         |
 
 ---
 
@@ -378,8 +388,6 @@ Return 503 Service Unavailable
 
 This distinction matters because queue-full means the system is intentionally rejecting work to preserve stability, while Redis unavailable means a critical dependency has failed.
 
----
-
 ## Autoscaling Threshold Strategy
 
 ### Shared Worker Autoscaling
@@ -388,7 +396,7 @@ Scale shared workers when:
 
 ```text
 - shared-worker processing P95 approaches 800ms
-- Free queue depth exceeds 450
+- Free queue depth exceeds 300
 - Free backlog growth rate remains positive
 - CPU utilization approaches 70%
 ```
@@ -402,9 +410,9 @@ Shared workers should scale before Free-tier load shedding begins.
 Scale shared workers when:
 
 ```text
-- shared-worker processing P95 approaches 600ms
-- Free queue depth exceeds 150
-- Free backlog growth rate remains positive
+- vip-worker processing P95 approaches 600ms
+- vip queue depth exceeds 150
+- vip backlog growth rate remains positive
 - CPU utilization approaches 70%
 ```
 
@@ -423,7 +431,6 @@ Scale Triton when:
 
 Triton should be scaled when model-server latency rises. Adding more workers will not solve a Triton bottleneck if Triton is already saturated.
 
----
 
 ## Worker Batching and Triton Batching
 
@@ -460,7 +467,6 @@ worker max_batch_size <= Triton max_batch_size
 
 For QoS, VIP workers should generally use smaller batches and shorter wait times, while shared workers can use larger batches to improve throughput.
 
----
 
 ## Known Limitations
 
@@ -471,7 +477,6 @@ Current limitations:
 ```text
 - local CPU-only environment
 - no GPU capacity measurement
-- no cAdvisor/kubelet container CPU and memory metrics yet
 - Docker Desktop / local machine resource contention
 - lightweight anomaly detection models
 - synthetic load-test traffic
@@ -484,9 +489,8 @@ In a production environment, this capacity planning process would be repeated wi
 - dedicated nodes
 - realistic traffic distributions
 - representative model sizes
-- cloud or GPU resource metrics
+- cloud resource metrics
 - longer-duration load tests
-- container-level CPU and memory metrics
 - production autoscaling policies
 ```
 

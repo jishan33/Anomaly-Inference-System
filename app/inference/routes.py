@@ -93,7 +93,7 @@ async def get_result(job_id:str):
 @router.get("/model_metadata")
 async def get_model_metadata():
     try:
-        result = inference_client.get_model_metadata()
+        result = triton_client.get_model_metadata()
     except Exception:
         raise HTTPException(
             status_code=500,
